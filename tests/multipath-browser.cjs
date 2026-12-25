@@ -128,14 +128,7 @@ async function makePage(options = {}) {
   const context = await browser.newContext(options);
   await context.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/+esm', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: stub }));
   // Avoid external fonts/assets and any unintended outbound requests.
-  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => {
-    const url = route.request().url();
-    if (url.includes('@supabase/supabase-js@2.49.8/+esm')) return route.fallback();
-    if (/^https:\/\/cnmoseman\.github\.io\/htb-study-trackers\/assets\/badges\/(coae|cape|cdep|cdsa|cjca|cpts|cwee|cwes|cwpe)\.png$/.test(url)) {
-      return route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lWQAAAAASUVORK5CYII=', 'base64') });
-    }
-    return route.abort();
-  });
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.request().url().includes('@supabase/supabase-js@2.49.8/+esm') ? route.fallback() : route.abort());
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   page.on('pageerror', e => pageErrors.push(e.message));
@@ -191,7 +184,8 @@ async function main() {
     await signIn(p);
     for (let i=0; i<codes.length; i++) {
       const pathCard = card(p,codes[i]);
-      assert.equal(await pathCard.locator('.path-icon').getAttribute('src'), `https://cnmoseman.github.io/htb-study-trackers/assets/badges/${codes[i]}.png`);
+      assert.equal(await pathCard.locator('.path-icon').getAttribute('aria-hidden'), 'true');
+      assert.ok(await pathCard.locator('.path-icon').innerText());
       await pathCard.locator('.path-icon').waitFor({state:'visible'});
       assert.equal(await pathCard.locator('progress, .path-detail').count(), 0);
       assert.equal(await card(p,codes[i]).locator('button').innerText(), 'Start path');
@@ -202,7 +196,7 @@ async function main() {
     await p.reload(); await visible(p,'#dashboard'); await ready(p);
     assert.equal(await card(p,'cape').locator('button').innerText(),'Open path');
     assert.equal(await card(p,'coae').locator('button').innerText(),'Start path');
-    return 'Nine badges shown without progress; empty CAPE row survives reload.';
+    return 'Nine icons shown without progress; empty CAPE row survives reload.';
   });
 
   await run('COAE existing cloud row and legacy namespace remain compatible', async p => {
@@ -404,6 +398,40 @@ async function main() {
     await open(p,'cape'); await response; await waitRow(p,A,'cape');
     assert.deepEqual(unavailable, [], `Pages-workflow staging omits tracker curricula: ${unavailable.join(', ')}; dashboard states: ${JSON.stringify(states)}`);
     return states;
+  });
+
+  await run('published paths contain no original project links', async p => {
+    await p.goto(base+'deployed/', {waitUntil:'domcontentloaded'}); await p.waitForFunction(() => window.__sb);
+    await signIn(p);
+    for (const code of codes) {
+      await open(p, code); await waitRow(p, A, code);
+      const f = await frame(p);
+      await f.locator('.tab[data-tab="resources"]').click();
+      await f.locator('.tab[data-tab="practice"]').click();
+      await f.locator('#shareBtn').click();
+      assert.equal(await f.locator('#shareDlg').evaluate(el => el.open), true, code);
+      const links = await f.locator('a[href]').evaluateAll(nodes => nodes.map(n => n.href));
+      assert.equal(links.filter(href => /cnmoseman\.github\.io|github\.com\/cnmoseman\/htb-study-trackers/i.test(href)).length, 0, code);
+      assert.equal(await f.getByText(/study kit/i).count(), 0, code);
+      await f.locator('#shareDlg button[value="cancel"]').click();
+      await goBack(p);
+    }
+    return 'All nine published paths, resource and practice tabs, and text sharing checked.';
+  });
+
+  await run('published site files contain no original project references', async () => {
+    async function check(dir) {
+      for (const entry of await fs.readdir(dir, {withFileTypes:true})) {
+        const file = path.join(dir, entry.name);
+        if (entry.isDirectory()) await check(file);
+        else if (/\.(?:html?|js|css|json)$/i.test(entry.name)) {
+          const text = await fs.readFile(file, 'utf8');
+          assert.doesNotMatch(text, /cnmoseman\.github\.io|github\.com\/cnmoseman\/htb-study-trackers|study\s+kit/i, path.relative(deployment, file));
+        }
+      }
+    }
+    await check(deployment);
+    return 'All staged HTML, JavaScript, CSS, and JSON checked.';
   });
 }
 

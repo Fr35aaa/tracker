@@ -26,6 +26,7 @@ jobs:
           cp index.html style.css app.js core.js data.js _site/legacy/
           cp -R coae _site/coae
           node scripts/build-exams.js
+          node scripts/build-coae-pages.js
           cp LICENSE _site/LICENSE
       - uses: actions/upload-pages-artifact@v3
         with:

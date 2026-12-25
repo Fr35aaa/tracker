@@ -2,6 +2,8 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
 const TOTALS = { coae: 190, cape: 290, cdep: 324, cdsa: 212, cjca: 213, cpts: 444, cwee: 237, cwes: 231, cwpe: 163 };
 const EXAM_NAMES = { coae: 'Offensive AI Expert', cape: 'Active Directory Pentesting Expert', cdep: 'Detection Engineering Principal', cdsa: 'Defensive Security Analyst', cjca: 'Junior Cybersecurity Associate', cpts: 'Penetration Testing Specialist', cwee: 'Web Exploitation Expert', cwes: 'Web Exploitation Specialist', cwpe: 'Wi-Fi Pentesting Expert' };
+// Decorative, local icons avoid loading assets from another project or origin.
+const EXAM_ICONS = { coae: '✦', cape: '⬡', cdep: '◈', cdsa: '◆', cjca: '◇', cpts: '⌁', cwee: '◎', cwes: '⟁', cwpe: '◉' };
 const EXAMS = Object.keys(TOTALS);
 function examInfo(code) {
   if (!Object.hasOwn(TOTALS, code)) throw new Error('Unknown study path.');
@@ -205,7 +207,7 @@ function showDashboard(user) {
     const ctx = { userId: user.id, prefix: `coae-account:${user.id}:`, exam };
     const card = document.createElement('article');
     card.className = 'path-card';
-    const icon = document.createElement('img'); icon.className = 'path-icon'; icon.src = `https://cnmoseman.github.io/htb-study-trackers/assets/badges/${code}.png`; icon.alt = ''; icon.referrerPolicy = 'no-referrer';
+    const icon = document.createElement('span'); icon.className = 'path-icon'; icon.textContent = EXAM_ICONS[code]; icon.setAttribute('aria-hidden', 'true');
     const heading = document.createElement('h3'); heading.textContent = code.toUpperCase();
     const name = document.createElement('p'); name.className = 'path-name'; name.textContent = EXAM_NAMES[code];
     const state = document.createElement('p'); state.className = 'path-state'; state.textContent = 'Checking saved path…';
