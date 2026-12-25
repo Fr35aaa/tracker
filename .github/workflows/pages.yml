@@ -21,7 +21,8 @@ jobs:
       - name: Prepare tracker site
         run: |
           mkdir -p _site/legacy
-          cp coae/tracker/index.html _site/index.html
+          cp auth/index.html _site/index.html
+          cp -R auth _site/auth
           cp index.html style.css app.js core.js data.js _site/legacy/
           cp -R coae _site/coae
           cp LICENSE _site/LICENSE
