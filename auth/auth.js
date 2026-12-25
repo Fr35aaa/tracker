@@ -345,29 +345,43 @@ async function authAction(action) {
     if (!email || (action !== 'reset' && !password)) throw new Error('Enter your email' + (action === 'reset' ? '.' : ' and password.'));
     let result;
     if (action === 'signin') result = await client.auth.signInWithPassword({ email, password });
-    if (action === 'signup') result = await client.auth.signUp({ email, password, options: { emailRedirectTo: new URL('./', location.href).href } });
     if (action === 'reset') result = await client.auth.resetPasswordForEmail(email, { redirectTo: new URL('./', location.href).href });
     if (result.error) throw result.error;
     $('password').value = '';
-    if (action === 'signup' && !result.data.session) status('Check your email for the confirmation link, if confirmation is enabled.', 'success');
     if (action === 'reset') status('If this email is registered, check it for a password reset link.', 'success');
   } catch (error) { status(`Authentication: ${message(error)}`, 'error'); }
   finally { authBusy = false; }
 }
 $('auth-form').addEventListener('submit', event => { event.preventDefault(); authAction('signin'); });
-$('sign-up').addEventListener('click', () => authAction('signup'));
 $('reset').addEventListener('click', () => authAction('reset'));
 $('sign-out').addEventListener('click', async () => {
   if (!client || authBusy) return;
   const ctx = current;
+  const startEpoch = authEpoch;
+  if (ctx?.busy) { status('Please wait for the current cloud operation to finish before signing out.'); return; }
+  authBusy = true;
+  $('sign-out').disabled = true;
+  $('workspace').inert = true;
   try {
     if (ctx?.ready) { capture(ctx); saveMeta(ctx); }
-    if (ctx && (ctx.dirty || ctx.conflict || ctx.busy) && !confirm('You have unsynced changes or an operation in progress. Sign out anyway? The local draft remains on this device.')) return;
-    authBusy = true;
-    const { error } = await client.auth.signOut();
-    if (error) throw error;
+    if (ctx && (ctx.dirty || ctx.conflict) && !confirm('You have unsynced changes. Sign out anyway? The local draft remains on this device.')) return;
+    clearTimeout(ctx?.timer);
+    status('Signing out…');
+    const { error } = await client.auth.signOut({ scope: 'local' });
+    if (error && ((ctx && active(ctx)) || (!ctx && authEpoch === startEpoch))) throw error;
+    // SIGNED_OUT normally closes the context; also handle clients that omit the event.
+    if ((ctx && current === ctx) || (!ctx && !current && authEpoch === startEpoch)) {
+      recovery = false; recoveryUserId = null;
+      closeContext(); $('account').hidden = true; show('auth-panel');
+    }
+    if (!current) status(error ? 'Signed out locally; server session revocation could not be confirmed.' : 'Signed out. Sign in to open your tracker.');
   } catch (error) { status(`Could not sign out safely: ${message(error)}`, 'error'); }
-  finally { authBusy = false; }
+  finally {
+    $('workspace').inert = false;
+    $('sign-out').disabled = false;
+    authBusy = false;
+    if (ctx && active(ctx) && ctx.dirty && !ctx.conflict && !ctx.migration && !ctx.busy) schedule(ctx);
+  }
 });
 $('recovery-form').addEventListener('submit', async event => {
   event.preventDefault();

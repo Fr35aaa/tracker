@@ -15,4 +15,6 @@ The prior independent tracker is available at `/tracker/legacy/` on the deployed
 
 Progress, notes, practice and display preferences are saved to one `public.user_data` row per user. The optional cloud backup uses the private `tracker-backups` Storage bucket. RLS and Storage policies protect data; authentication does not make static source files private. Browser access and JavaScript execution remain subject to normal XSS and shared-device risks. The legacy tracker does not sync. Client-side revision checks detect concurrent updates made through this app; they do not enforce concurrency against other clients that bypass them.
 
+Account creation is not exposed by the app. To block signup at the Auth API as well, disable **Allow new users to sign up** in Supabase Authentication → Sign In / Providers, leaving the Email provider enabled. Existing accounts can still sign in. The public browser key cannot change this server-side setting.
+
 For local testing, serve a Pages-like build with the wrapper at the site root, `auth/` and `coae/` beside it. GitHub Actions prepares those paths and the legacy route for Pages.
