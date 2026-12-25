@@ -18,8 +18,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare tracker site
+        run: |
+          mkdir -p _site/legacy
+          cp coae/tracker/index.html _site/index.html
+          cp index.html style.css app.js core.js data.js _site/legacy/
+          cp -R coae _site/coae
+          cp LICENSE _site/LICENSE
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site/
       - id: deployment
         uses: actions/deploy-pages@v4
