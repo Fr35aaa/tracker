@@ -17,4 +17,6 @@ Progress, notes, practice and display preferences are saved to one `public.user_
 
 To allow account creation, enable **Allow new users to sign up** in Supabase Authentication → Sign In / Providers after verifying RLS and storage isolation. Configure email confirmation, redirect URLs, rate limits and production SMTP as appropriate. The public browser key cannot change these settings.
 
+For a read-only review of installed policies, bucket visibility and role privileges, a project administrator can run [supabase/audit.sql](supabase/audit.sql) in the SQL editor. This is not an authorization test: use two accounts you control and synthetic rows and backups to verify each account can access its own data but cannot read, write, move or delete the other's. Test anonymous access too. Review exposed views and functions independently. The sign-in page has a browser Content Security Policy restricted to the configured project; if `SUPABASE_URL` changes, update the `connect-src` origin in [auth/index.html](auth/index.html) as well.
+
 For local testing, serve a Pages-like build with the wrapper at the site root, `auth/` and `coae/` beside it. GitHub Actions prepares those paths and the legacy route for Pages.

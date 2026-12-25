@@ -161,8 +161,13 @@ async function checkedTask(page, index = 0) {
   const id = await checkbox.getAttribute('data-id'); await checkbox.check(); return id;
 }
 async function waitRow(page, user, code, predicate = () => true) {
-  await page.waitForFunction(({id, t, fn}) => { const r = window.__sb.row(id, t); return r && (new Function('row', 'return (' + fn + ')(row)'))(r); }, {id:user.id, t:title(code), fn:predicate.toString()}, {timeout:10000});
-  return page.evaluate(({id,t}) => window.__sb.row(id,t), {id:user.id,t:title(code)});
+  const deadline = Date.now() + 10000;
+  while (Date.now() < deadline) {
+    const row = await page.evaluate(({id,t}) => window.__sb.row(id,t), {id:user.id,t:title(code)});
+    if (row && predicate(row)) return row;
+    await pause(50);
+  }
+  throw new Error(`Timed out waiting for ${code} row`);
 }
 async function goBack(page) { await page.click('#back-dashboard'); await visible(page, '#dashboard'); await ready(page); }
 async function run(name, fn) {
