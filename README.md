@@ -2,7 +2,7 @@
 
 This site deploys the COAE tracker from [cnmoseman/htb-study-trackers](https://github.com/cnmoseman/htb-study-trackers), copyright 2026 Matt and Carter, under the MIT license in [LICENSE](LICENSE). It is an independent study aid, not affiliated with Hack The Box.
 
-The authenticated workspace offers COAE, CAPE, CDEP, CDSA, CJCA, CPTS, CWEE, CWES and CWPE. It shows selected paths and task completion and opens each original tracker in an account-scoped workspace. The Pages build generates the eight additional scoped tracker pages from the supplied source files without modifying those files. Some links and sharing features intentionally point to the upstream site.
+The authenticated workspace offers COAE, CAPE, CDEP, CDSA, CJCA, CPTS, CWEE, CWES and CWPE. It shows available paths and opens each original tracker in an account-scoped workspace. Certification badges are loaded from the original project's publicly hosted assets. The Pages build generates the eight additional scoped tracker pages from the supplied source files without modifying those files. Some links and sharing features intentionally point to the upstream site.
 
 The prior independent tracker is available at `/tracker/legacy/` on the deployed site. Its data is separate from the COAE tracker; exports between the two are not compatible. The account workspace can explicitly copy pre-existing COAE data from this browser into an account; it never silently uploads it. Local drafts remain on the device and are not encrypted. Export backups before clearing browser data.
 

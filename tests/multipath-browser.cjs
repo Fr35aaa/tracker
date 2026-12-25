@@ -17,7 +17,6 @@ const root = path.resolve(__dirname, '..');
 const A = { id: '01234567-89ab-cdef-0123-456789abcdef', email: 'a@example.test' };
 const B = { id: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', email: 'b@example.test' };
 const codes = ['coae', 'cape', 'cdep', 'cdsa', 'cjca', 'cpts', 'cwee', 'cwes', 'cwpe'];
-const totals = [190, 290, 324, 212, 213, 444, 237, 231, 163];
 const title = code => `${code}-tracker-v1`;
 const keys = code => [`${code}_tracker_v2`, `${code}_practice_v1`, `${code}_cost_v1`, `${code.toUpperCase()}_resources_open`, `${code.toUpperCase()}_resources_tab`];
 const snapshot = (code, done = {}) => Object.fromEntries(keys(code).map((k, i) => [k, i === 0 ? JSON.stringify({ done, notes: {}, mode: 30 }) : null]));
@@ -129,7 +128,14 @@ async function makePage(options = {}) {
   const context = await browser.newContext(options);
   await context.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/+esm', route => route.fulfill({ status: 200, contentType: 'text/javascript', body: stub }));
   // Avoid external fonts/assets and any unintended outbound requests.
-  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.request().url().includes('@supabase/supabase-js@2.49.8/+esm') ? route.fallback() : route.abort());
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => {
+    const url = route.request().url();
+    if (url.includes('@supabase/supabase-js@2.49.8/+esm')) return route.fallback();
+    if (/^https:\/\/cnmoseman\.github\.io\/htb-study-trackers\/assets\/badges\/(coae|cape|cdep|cdsa|cjca|cpts|cwee|cwes|cwpe)\.png$/.test(url)) {
+      return route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lWQAAAAASUVORK5CYII=', 'base64') });
+    }
+    return route.abort();
+  });
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   page.on('pageerror', e => pageErrors.push(e.message));
@@ -184,7 +190,10 @@ async function main() {
   await run('dashboard selection persists and all nine real curricula load', async p => {
     await signIn(p);
     for (let i=0; i<codes.length; i++) {
-      assert.match(await card(p,codes[i]).locator('.path-detail').innerText(), new RegExp(`0 / ${totals[i]} tasks`));
+      const pathCard = card(p,codes[i]);
+      assert.equal(await pathCard.locator('.path-icon').getAttribute('src'), `https://cnmoseman.github.io/htb-study-trackers/assets/badges/${codes[i]}.png`);
+      await pathCard.locator('.path-icon').waitFor({state:'visible'});
+      assert.equal(await pathCard.locator('progress, .path-detail').count(), 0);
       assert.equal(await card(p,codes[i]).locator('button').innerText(), 'Start path');
     }
     await open(p,'cape'); await waitRow(p,A,'cape');
@@ -193,13 +202,13 @@ async function main() {
     await p.reload(); await visible(p,'#dashboard'); await ready(p);
     assert.equal(await card(p,'cape').locator('button').innerText(),'Open path');
     assert.equal(await card(p,'coae').locator('button').innerText(),'Start path');
-    return 'Nine totals verified; empty CAPE row survives reload.';
+    return 'Nine badges shown without progress; empty CAPE row survives reload.';
   });
 
   await run('COAE existing cloud row and legacy namespace remain compatible', async p => {
     const content = snapshot('coae', {'1-0':true});
     await p.evaluate(({a,t,c}) => { window.__sb.put(a,t,{content:c,revision:7}); localStorage.setItem('unrelated','keep'); }, {a:A.id,t:title('coae'),c:content});
-    await signIn(p); assert.match(await card(p,'coae').locator('.path-detail').innerText(), /^1 \/ 190/);
+    await signIn(p); assert.equal(await card(p,'coae').locator('button').innerText(), 'Open path');
     await open(p,'coae'); const f = await frame(p); await f.locator('#expandAll').click();
     assert.equal(await f.locator('.tasks input[data-id="1-0"]').isChecked(), true);
     assert.equal(await p.evaluate(k => JSON.parse(localStorage.getItem(k)).revision, prefix(A)+'sync-meta-v1'),7);
@@ -229,13 +238,13 @@ async function main() {
   await run('exam isolation, progress and path switching', async p => {
     await signIn(p); await open(p,'coae'); await waitRow(p,A,'coae');
     const id1 = await checkedTask(p); await waitRow(p,A,'coae',r => r.revision >= 1);
-    await goBack(p); assert.match(await card(p,'coae').locator('.path-detail').innerText(),/^1 \/ 190/);
+    await goBack(p); assert.equal(await card(p,'coae').locator('button').innerText(), 'Open path');
     await open(p,'cpts'); await waitRow(p,A,'cpts');
     assert.equal(await p.locator('#upload').isDisabled(),false); assert.equal(await p.locator('#download').isDisabled(),false);
     const id2 = await checkedTask(p); await waitRow(p,A,'cpts',r => r.revision >= 1);
     await p.click('#upload'); await p.waitForFunction(path => !!window.__sb.backups?.[path], A.id+'/cpts/backup.json');
-    await goBack(p); assert.match(await card(p,'cpts').locator('.path-detail').innerText(),/^1 \/ 444/);
-    assert.match(await card(p,'coae').locator('.path-detail').innerText(),/^1 \/ 190/);
+    await goBack(p); assert.equal(await card(p,'cpts').locator('button').innerText(), 'Open path');
+    assert.equal(await card(p,'coae').locator('button').innerText(), 'Open path');
     await open(p,'coae'); const f = await frame(p); await f.locator('#expandAll').click(); assert.equal(await f.locator(`input[data-id="${id1}"]`).isChecked(),true);
     await p.click('#upload'); await p.waitForFunction(path => !!window.__sb.backups?.[path], A.id+'/backup.json');
     const backups = await p.evaluate(() => window.__sb.backups);
@@ -255,10 +264,10 @@ async function main() {
       const row = await p.evaluate(({id,t}) => window.__sb.row(id,t),{id:A.id,t:title(code)});
       assert.equal(JSON.parse(row.content[`${code}_tracker_v2`]).done[task],true,code);
       assert.deepEqual(Object.keys(row.content).sort(),keys(code).sort(),code);
-      await goBack(p); assert.match(await card(p,code).locator('.path-detail').innerText(),new RegExp(`^1 / ${totals[i]} tasks`),code);
+      await goBack(p); assert.equal(await card(p,code).locator('button').innerText(),'Open path',code);
     }
     assert.equal(Object.keys(await p.evaluate(() => window.__sb.db())).length,9);
-    return 'Each real iframe saved a task into its own row and dashboard count.';
+    return 'Each real iframe saved a task into its own row and remains selectable.';
   });
 
   await run('open failure retains local state and retry recovers', async p => {
@@ -380,7 +389,7 @@ async function main() {
     await open(p,'cpts'); await waitRow(p,A,'cpts'); const id = await checkedTask(p); await waitRow(p,A,'cpts',r => r.revision >= 1);
     size = await p.evaluate(() => ({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth})); assert.ok(size.scroll <= size.width+1,JSON.stringify(size));
     const f = await frame(p); const inner = await f.locator('html').evaluate(el => ({width:el.clientWidth,scroll:el.scrollWidth})); assert.ok(inner.scroll<=inner.width+1,JSON.stringify(inner));
-    await goBack(p); assert.match(await card(p,'cpts').locator('.path-detail').innerText(),/^1 \/ 444/);
+    await goBack(p); assert.equal(await card(p,'cpts').locator('button').innerText(),'Open path');
     return {viewport:375, task:id, wrapper:size, tracker:inner};
   });
 

@@ -205,21 +205,19 @@ function showDashboard(user) {
     const ctx = { userId: user.id, prefix: `coae-account:${user.id}:`, exam };
     const card = document.createElement('article');
     card.className = 'path-card';
-    const label = document.createElement('p'); label.className = 'eyebrow'; label.textContent = 'STUDY PATH';
+    const icon = document.createElement('img'); icon.className = 'path-icon'; icon.src = `https://cnmoseman.github.io/htb-study-trackers/assets/badges/${code}.png`; icon.alt = ''; icon.referrerPolicy = 'no-referrer';
     const heading = document.createElement('h3'); heading.textContent = code.toUpperCase();
     const name = document.createElement('p'); name.className = 'path-name'; name.textContent = EXAM_NAMES[code];
-    const state = document.createElement('p'); state.className = 'path-state'; state.textContent = 'Checking cloud and local progress…';
-    const meter = document.createElement('progress'); meter.max = TOTALS[code]; meter.value = 0; meter.hidden = true; meter.setAttribute('aria-label', `${code.toUpperCase()} completed tasks`);
-    const detail = document.createElement('p'); detail.className = 'path-detail'; detail.textContent = `— / ${TOTALS[code]} tasks`;
+    const state = document.createElement('p'); state.className = 'path-state'; state.textContent = 'Checking saved path…';
     const button = document.createElement('button'); button.className = 'button path-button'; button.type = 'button'; button.disabled = true; button.textContent = 'Loading…';
     button.addEventListener('click', () => {
       if (dashboard !== view || navigating || button.disabled) return;
       const id = beginNavigation(); button.disabled = true;
       loadAccount(user, code).finally(() => endNavigation(id));
     });
-    card.append(label, heading, name, state, meter, detail, button);
+    card.append(icon, heading, name, state, button);
     $('path-grid').append(card);
-    view.entries.set(code, { card, state, meter, detail, button });
+    view.entries.set(code, { card, state, button });
     Promise.allSettled([fetchCloud(ctx), taskIds(exam)]).then(([cloudResult, idsResult]) => {
       if (dashboard !== view || current) return;
       if (cloudResult.status === 'rejected') {
@@ -238,12 +236,10 @@ function showDashboard(user) {
         const hasLocal = exam.keys.some(key => local[key] !== null);
         const draft = meta ? meta.dirty || meta.conflict || !same(ctx, local, meta.base) : hasLocal;
         const selected = !!cloud || !!meta || hasLocal;
-        state.textContent = draft ? (cloud ? 'Selected · local draft' : 'Selected · local draft, not in cloud') : cloud ? 'Selected · cloud' : selected ? 'Local path · not in cloud' : 'New path';
+        state.textContent = draft ? (cloud ? 'Local draft awaiting sync' : 'Local draft, not in cloud') : selected && !cloud ? 'Local path · not in cloud' : '';
         const data = draft || !cloud ? local : cloud.content;
         if (idsResult.status === 'rejected') throw idsResult.reason;
-        const done = progress(ctx, data, idsResult.value);
-        meter.value = done; meter.hidden = false;
-        detail.textContent = `${done} / ${TOTALS[code]} tasks · ${Math.round(done / TOTALS[code] * 100)}%`;
+        progress(ctx, data, idsResult.value);
         button.textContent = selected ? 'Open path' : 'Start path';
         button.disabled = false;
       } catch (error) {
