@@ -14,7 +14,10 @@
     <div id="account" class="account" hidden><span id="account-email"></span><button id="sign-out" class="button subtle" type="button">Sign out</button></div>
   </header>
   <main>
-    <div id="status" class="status" role="status" aria-live="polite">Starting…</div>
+    <div id="status-toast" class="status-toast" hidden>
+      <div id="status" class="status" role="status" aria-live="polite">Starting…</div>
+      <button id="dismiss-status" class="dismiss" type="button" aria-label="Dismiss notification">×</button>
+    </div>
     <section id="auth-panel" class="card auth-card" aria-labelledby="auth-title" hidden>
       <p class="eyebrow">YOUR PROGRESS, IN ONE PLACE</p>
       <h2 id="auth-title">Welcome back.</h2>
@@ -34,10 +37,10 @@
     <section id="workspace" hidden aria-label="Tracker workspace">
       <div class="toolbar card">
         <div><p class="eyebrow">CLOUD WORKSPACE</p><h2>Your study tracker</h2><p class="muted">Changes are saved locally and synced when possible.</p></div>
-        <div class="actions"><button id="sync" class="button" type="button">Sync now</button><button id="upload" class="button" type="button">Upload backup</button><button id="download" class="button" type="button">Import cloud backup</button></div>
+        <div class="actions"><button id="notice-toggle" class="button attention" type="button" hidden>Review sync issue</button><button id="sync" class="button" type="button">Sync now</button><button id="upload" class="button" type="button">Upload backup</button><button id="download" class="button" type="button">Import cloud backup</button></div>
       </div>
-      <div id="migration" class="notice" hidden><p>Unscoped tracker data exists in this browser. Copy it into this account? The original data will remain untouched. Only import data you trust.</p><div class="actions"><button id="migrate" class="button" type="button">Copy local data to account</button><button id="skip-migration" class="button" type="button">Start without importing</button></div></div>
-      <div id="conflict" class="notice warning" hidden role="alert"><div><strong>Cloud and local changes differ.</strong><p>Saving is paused. Choose the cloud version, or explicitly overwrite it with this account’s local draft. Reloading discards the local draft.</p></div><div class="actions"><button id="reload-cloud" class="button" type="button">Reload cloud</button><button id="overwrite" class="button" type="button">Overwrite cloud</button></div></div>
+      <div id="migration" class="notice" hidden><button id="dismiss-migration" class="dismiss" type="button" aria-label="Dismiss import notice">×</button><strong>Import local data?</strong><p>Unscoped tracker data exists in this browser. Copy it into this account? The original data will remain untouched. Only import data you trust.</p><div class="actions"><button id="migrate" class="button" type="button">Copy local data to account</button><button id="skip-migration" class="button" type="button">Start without importing</button></div></div>
+      <div id="conflict" class="notice warning" hidden role="alert"><button id="dismiss-conflict" class="dismiss" type="button" aria-label="Dismiss conflict notice">×</button><div><strong>Cloud and local changes differ.</strong><p>Saving is paused. Choose the cloud version, or explicitly overwrite it with this account’s local draft. Reloading discards the local draft.</p></div><div class="actions"><button id="reload-cloud" class="button" type="button">Reload cloud</button><button id="overwrite" class="button" type="button">Overwrite cloud</button></div></div>
       <div id="frame-container" class="frame-container"></div>
     </section>
     <section id="retry-panel" class="card auth-card" hidden><h2>Unable to open tracker</h2><p class="muted">No cloud data was applied. Your local draft remains on this device.</p><button id="retry-load" class="button" type="button">Try again</button></section>

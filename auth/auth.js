@@ -7,10 +7,28 @@ const META = 'sync-meta-v1';
 const $ = id => document.getElementById(id);
 const panels = ['auth-panel', 'recovery-panel', 'workspace', 'retry-panel'];
 let client, current = null, generation = 0, authEpoch = 0, recovery = false, recoveryUserId = null, authBusy = false;
+let statusPending = false, statusTimer;
 
 function status(message, kind = '') {
   $('status').textContent = message;
   $('status').dataset.kind = kind;
+  statusPending = true;
+  renderNotices();
+}
+function renderNotices() {
+  clearTimeout(statusTimer);
+  const ctx = current;
+  const conflict = !!(ctx?.conflict && !ctx.dismissedConflict);
+  const migration = !!(!conflict && ctx?.migration && !ctx.dismissedMigration);
+  $('conflict').hidden = !conflict;
+  $('migration').hidden = !migration;
+  $('notice-toggle').hidden = !(ctx?.conflict || ctx?.migration);
+  $('notice-toggle').textContent = ctx?.conflict ? 'Review sync conflict' : 'Review import choice';
+  const showStatus = statusPending && !conflict && !migration;
+  $('status-toast').hidden = !showStatus;
+  if (showStatus && $('status').dataset.kind !== 'error') {
+    statusTimer = setTimeout(() => { statusPending = false; renderNotices(); }, 5000);
+  }
 }
 function show(id) { for (const panel of panels) $(panel).hidden = panel !== id; }
 function message(error) { return error?.message || String(error || 'Unknown error'); }
@@ -61,8 +79,11 @@ function openFrame(ctx) {
 }
 function controls(ctx) {
   if (!active(ctx)) return;
-  $('conflict').hidden = !ctx.conflict;
-  $('migration').hidden = !ctx.migration;
+  if (ctx.conflict && !ctx.wasConflict) ctx.dismissedConflict = false;
+  if (ctx.migration && !ctx.wasMigration) ctx.dismissedMigration = false;
+  ctx.wasConflict = ctx.conflict;
+  ctx.wasMigration = ctx.migration;
+  renderNotices();
   for (const id of ['sync', 'upload', 'download', 'reload-cloud', 'overwrite', 'migrate', 'skip-migration']) $(id).disabled = !!ctx.busy;
 }
 function closeContext() {
@@ -73,8 +94,8 @@ function closeContext() {
   current = null;
   generation++;
   removeFrame();
-  $('migration').hidden = true;
-  $('conflict').hidden = true;
+  statusPending = false;
+  renderNotices();
 }
 function reportStorage(error) {
   status(`Local storage is unavailable or full: ${message(error)}. Keep this page open and free space; changes may not be durable.`, 'error');
@@ -314,6 +335,22 @@ window.addEventListener('beforeunload', event => {
 });
 
 $('sync').addEventListener('click', () => current && sync(current));
+$('dismiss-status').addEventListener('click', () => { statusPending = false; renderNotices(); });
+for (const type of ['conflict', 'migration']) {
+  $('dismiss-' + type).addEventListener('click', () => {
+    if (!current) return;
+    current[type === 'conflict' ? 'dismissedConflict' : 'dismissedMigration'] = true;
+    renderNotices();
+    $('notice-toggle').focus();
+  });
+}
+$('notice-toggle').addEventListener('click', () => {
+  if (!current) return;
+  if (current.conflict) current.dismissedConflict = false;
+  else if (current.migration) current.dismissedMigration = false;
+  renderNotices();
+  $(current.conflict ? 'dismiss-conflict' : 'dismiss-migration').focus();
+});
 $('overwrite').addEventListener('click', () => { if (current && confirm('Overwrite the latest cloud version with this account’s local draft?')) sync(current, true); });
 $('reload-cloud').addEventListener('click', () => current && reloadCloud(current));
 $('upload').addEventListener('click', () => current && backup(current, true));
