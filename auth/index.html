@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>COAE Tracker · Cloud sync</title>
+  <title>Study paths · Cloud workspace</title>
   <link rel="stylesheet" href="./auth/auth.css">
   <script type="module" src="./auth/auth.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <div><p class="eyebrow">STUDY WORKSPACE <span> / </span> COAE</p><h1>Tracker <span>cloud sync</span></h1></div>
+    <div><p class="eyebrow">STUDY WORKSPACE <span> / </span> YOUR PATHS</p><h1>Tracker <span>cloud sync</span></h1></div>
     <div id="account" class="account" hidden><span id="account-email"></span><button id="sign-out" class="button subtle" type="button">Sign out</button></div>
   </header>
   <main>
@@ -21,29 +21,33 @@
     <section id="auth-panel" class="card auth-card" aria-labelledby="auth-title" hidden>
       <p class="eyebrow">YOUR PROGRESS, IN ONE PLACE</p>
       <h2 id="auth-title">Welcome back.</h2>
-      <p class="muted">Sign in to sync your tracker across devices.</p>
+      <p class="muted">Sign in or create an account to sync your study paths across devices.</p>
       <form id="auth-form">
         <label for="email">Email</label><input id="email" type="email" autocomplete="email" required>
         <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
-        <div class="actions"><button class="button primary" type="submit">Sign in</button></div>
+        <div class="actions"><button class="button primary" type="submit">Sign in</button><button id="signup" class="button" type="button">Create account</button></div>
         <button id="reset" class="link-button" type="button">Forgot password?</button>
       </form>
-      <p class="fine-print">The tracker’s static files are public. Your account data is protected only when Supabase Row Level Security and storage policies are correctly configured.</p>
+      <p class="fine-print">Account creation requires signup to be enabled in Supabase. Check your email for a confirmation link. The tracker’s static files are public; account data requires correctly configured Supabase security policies.</p>
     </section>
     <section id="recovery-panel" class="card auth-card" hidden aria-labelledby="recovery-title">
       <h2 id="recovery-title">Choose a new password</h2>
       <form id="recovery-form"><label for="new-password">New password</label><input id="new-password" type="password" autocomplete="new-password" required><button class="button primary" type="submit">Update password</button></form>
     </section>
+    <section id="dashboard" hidden aria-labelledby="dashboard-title">
+      <div class="dashboard-heading"><div><p class="eyebrow">YOUR STUDY WORKSPACE</p><h2 id="dashboard-title" tabindex="-1">Choose your path.</h2><p class="muted">Pick up where you left off, or start a new certification.</p></div><button id="refresh-paths" class="button" type="button">Refresh paths</button></div>
+      <div id="path-grid" class="path-grid" aria-live="polite"></div>
+    </section>
     <section id="workspace" hidden aria-label="Tracker workspace">
       <div class="toolbar card">
-        <div><p class="eyebrow">CLOUD WORKSPACE</p><h2>Your study tracker</h2><p class="muted">Changes are saved locally and synced when possible.</p></div>
-        <div class="actions"><button id="notice-toggle" class="button attention" type="button" hidden>Review sync issue</button><button id="sync" class="button" type="button">Sync now</button><button id="upload" class="button" type="button">Upload backup</button><button id="download" class="button" type="button">Import cloud backup</button></div>
+        <div><p class="eyebrow">CLOUD WORKSPACE</p><h2 id="workspace-title">Your study tracker</h2><p class="muted">Changes are saved locally and synced when possible.</p><p id="backup-note" class="backup-note" hidden>Per-path backups require the updated Supabase storage policies.</p></div>
+        <div class="actions"><button id="back-dashboard" class="button" type="button">← All paths</button><button id="notice-toggle" class="button attention" type="button" hidden>Review sync issue</button><button id="sync" class="button" type="button">Sync now</button><button id="upload" class="button" type="button">Upload backup</button><button id="download" class="button" type="button">Import cloud backup</button></div>
       </div>
       <div id="migration" class="notice" hidden><button id="dismiss-migration" class="dismiss" type="button" aria-label="Dismiss import notice">×</button><strong>Import local data?</strong><p>Unscoped tracker data exists in this browser. Copy it into this account? The original data will remain untouched. Only import data you trust.</p><div class="actions"><button id="migrate" class="button" type="button">Copy local data to account</button><button id="skip-migration" class="button" type="button">Start without importing</button></div></div>
       <div id="conflict" class="notice warning" hidden role="alert"><button id="dismiss-conflict" class="dismiss" type="button" aria-label="Dismiss conflict notice">×</button><div><strong>Cloud and local changes differ.</strong><p>Saving is paused. Choose the cloud version, or explicitly overwrite it with this account’s local draft. Reloading discards the local draft.</p></div><div class="actions"><button id="reload-cloud" class="button" type="button">Reload cloud</button><button id="overwrite" class="button" type="button">Overwrite cloud</button></div></div>
       <div id="frame-container" class="frame-container"></div>
     </section>
-    <section id="retry-panel" class="card auth-card" hidden><h2>Unable to open tracker</h2><p class="muted">No cloud data was applied. Your local draft remains on this device.</p><button id="retry-load" class="button" type="button">Try again</button></section>
+    <section id="retry-panel" class="card auth-card" hidden><h2>Unable to open tracker</h2><p class="muted">No cloud data was applied. Your local draft remains on this device.</p><div class="actions"><button id="retry-load" class="button" type="button">Try again</button><button id="retry-dashboard" class="button" type="button">All paths</button></div></section>
   </main>
   <noscript><p class="noscript">JavaScript is required to sign in and sync.</p></noscript>
 </body>
