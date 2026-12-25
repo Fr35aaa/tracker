@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#120a10">
+  <meta name="description" content="A private, locally saved study dashboard for your COAE preparation.">
+  <title>Study Tracker · Fr35aa-Be33y</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="https://fr35aaa.github.io/"><span>✦</span> FR35AA <i> / </i> BE33Y</a><a class="back-link" href="https://fr35aaa.github.io/">← Back to the garden</a></header>
+  <main class="shell">
+    <div class="hero"><div><div class="eyebrow"><span></span> YOUR PERSONAL STUDY SPACE</div><h1>A little progress,<br><em>every day.</em></h1><p class="hero-copy">Your independent companion for COAE preparation. Make a plan, find your rhythm, and keep showing up.</p><div class="hero-foot">✧ &nbsp; ONE DAY AT A TIME &nbsp; ✧</div></div><div class="hero-art" aria-hidden="true"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orbit orbit-c"></div><span class="art-star">✦</span><span class="art-center">✧</span><span class="art-small">✶</span></div></div>
+    <section class="panel controls" aria-label="Plan settings"><div class="control-fields"><label>START DATE<input id="start-date" type="date"></label><label>YOUR TIMELINE<select id="timeline"><option value="30">30 days · intensive</option><option value="35">35 days</option><option value="45">45 days · balanced</option><option value="70">70 days</option><option value="140">140 days · steady</option></select></label><button class="button primary" id="today">◎ &nbsp; Jump to today</button></div><div class="control-actions"><button class="button subtle" id="export">↓ Export</button><button class="button subtle" id="import">↑ Import</button><input id="import-file" type="file" accept="application/json,.json" hidden><button class="button subtle danger" id="reset">Reset</button></div><div class="plan-summary" id="plan-summary"></div></section>
+    <section class="dashboard" aria-label="Your progress"><div class="panel progress-card"><div><div class="section-label">THE BIG PICTURE <span>✦</span></div><div class="progress-line"><strong id="percent">0%</strong><span>COMPLETE<br><b id="task-count">0 / 0 tasks</b></span></div><div class="bar"><span id="progress-bar"></span></div><p id="progress-message">Every journey begins somewhere.</p><button class="text-button" id="share">↗ &nbsp; Share progress</button></div><div class="seal" aria-hidden="true">✳</div></div><div class="stats"><div class="panel stat"><span>ESTIMATED PLAN END</span><strong id="finish">—</strong><small id="pace">—</small></div><div class="panel stat"><span>DAYS COMPLETED</span><strong id="days-done">0</strong><small id="days-total">of 30 days</small></div><div class="panel stat"><span>BEST STREAK</span><strong id="streak">0</strong><small>scheduled days in a row</small></div><div class="panel stat"><span>YOUR CURRENT DAY</span><strong id="current-day">—</strong><small id="current-phase">Your plan awaits</small></div></div></section>
+    <section class="panel overview"><div><div class="section-label">THE ROAD AHEAD <span>✦</span></div><h2>One step at a time.</h2><p>Your progress by week and by focus area.</p></div><div><h3>WEEKLY PROGRESS</h3><div id="weekly-progress" class="weekly-progress"></div></div><div><h3>FOCUS AREAS</h3><div id="phase-progress" class="phase-progress"></div></div></section>
+    <nav class="tabs" aria-label="Tracker sections"><button class="tab active" data-tab="plan">Study plan</button><button class="tab" data-tab="practice">Practice</button><button class="tab" data-tab="resources">Resources</button><button class="tab" data-tab="costs">What it costs</button><button class="tab" data-tab="about">About the exam</button></nav>
+    <section id="content" aria-live="polite"></section>
+    <footer><span>✦ &nbsp; MADE FOR THE JOURNEY</span><span>Your progress stays in this browser. Export a backup regularly.</span><a href="https://fr35aaa.github.io/">FR35AA / BE33Y ↗</a></footer>
+  </main><div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
